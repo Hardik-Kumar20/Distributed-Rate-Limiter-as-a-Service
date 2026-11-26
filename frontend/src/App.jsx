@@ -52,12 +52,8 @@ function App() {
             />
 
             <Route
-                path="/apikeys"
-                element={
-                    <ProtectedRoute>
-                        <ApiKeys />
-                    </ProtectedRoute>
-                }
+                path="/applications/:applicationId/apikeys"
+                element={<ApiKeys />}
             />
 
             <Route

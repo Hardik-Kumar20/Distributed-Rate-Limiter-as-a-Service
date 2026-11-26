@@ -40,6 +40,19 @@ class ApplicationRepo{
     }
 
 
+
+    async findByIdAndOwner(id, owner_id){
+        const query = 
+        `
+        SELECT * FROM applications
+        WHERE id = $1 AND owner_id = $2;
+        `;
+
+        const result = await pool.query(query, [id,owner_id]);
+        return result.rows[0];
+    }
+
+
     async deleteApp(id, owner_id){
         const query =
         `DELETE FROM applications

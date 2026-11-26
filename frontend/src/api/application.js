@@ -15,3 +15,7 @@ export const createApplication = (applicationData) => {
 export const deleteApplication = (id) => {
     return API.delete(`/application/application/${id}`);
 };
+
+export const getApplicationById = (id) => {
+    return API.get(`/application/application/${id}`);
+};

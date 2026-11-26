@@ -1,69 +1,183 @@
 import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 import Layout from "../components/layout";
-
-import { getApplications } from "../api/application";
+import { getApiKeys, deleteApiKey } from "../api/apiKey";
+import { getApplicationById } from "../api/application";
 
 import "../styles/dashboard.css";
 
-function Apikeys() {
 
-    const [applications, setApplications] = useState([]);
-    const [selectedApplication, setSelectedApplication] = useState("");
+
+function ApiKeys() {
+
+    const { applicationId } = useParams();
+
+    const [apiKeys, setApiKeys] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [application, setApplication] = useState(null);
 
     useEffect(() => {
-        loadApplications();
-    }, []);
+        loadApplication();
+        loadApiKeys();
+    }, [applicationId]);
 
-    async function loadApplications() {
+
+    const navigate = useNavigate();
+
+    async function loadApplication() {
+
+        try {
+    
+            const response = await getApplicationById(applicationId);
+    
+            setApplication(response.data);
+    
+        } catch (err) {
+    
+            console.error(err);
+    
+        }
+    
+    }
+
+    async function loadApiKeys() {
         try {
 
-            const response = await getApplications();
+            const response = await getApiKeys(applicationId);
 
-            setApplications(response.data);
-
-            if (response.data.length > 0) {
-                setSelectedApplication(response.data[0].id);
-            }
+            setApiKeys(response.data);
 
         } catch (err) {
 
-            console.error("Failed to load applications:", err);
+            console.error(err);
+
+        } finally {
+
+            setLoading(false);
 
         }
+    }
+
+    async function handleDelete(id) {
+
+        const confirmed = window.confirm(
+            "Delete this API Key?"
+        );
+
+        if (!confirmed) return;
+
+        try {
+
+            await deleteApiKey(id);
+
+            await loadApiKeys();
+
+        } catch (err) {
+
+            console.error(err);
+
+        }
+
     }
 
     return (
         <Layout>
 
             <h1 className="page-title">
-                API Keys
+                {application?.name || "Application"}
             </h1>
 
-            <div className="application-form">
+            <p className="page-subtitle">
+                API Keys
+            </p>
 
-                <select
-                    value={selectedApplication}
-                    onChange={(e) =>
-                        setSelectedApplication(e.target.value)
-                    }
-                >
 
-                    {applications.map((app) => (
-                        <option
-                            key={app.id}
-                            value={app.id}
-                        >
-                            {app.name}
-                        </option>
-                    ))}
+            <button
+                className="back-btn"
+                onClick={() => navigate("/applications")}
+            >
+                ← Back to Applications
+            </button>
 
-                </select>
+            {loading ? (
 
-            </div>
+                <p>Loading...</p>
+
+            ) : apiKeys.length === 0 ? (
+
+                <div className="empty-state">
+                    <h2>No API Keys Found</h2>
+                </div>
+
+            ) : (
+
+                <table className="api-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Name</th>
+
+                            <th>Status</th>
+
+                            <th>Last Used</th>
+
+                            <th>Actions</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {apiKeys.map((key) => (
+
+                            <tr key={key.id}>
+
+                                <td>{key.name}</td>
+
+                                <td>
+                                    {key.is_active
+                                        ? "Active"
+                                        : "Inactive"}
+                                </td>
+
+                                <td>
+                                    {key.last_used_at
+                                        ? new Date(
+                                              key.last_used_at
+                                          ).toLocaleString()
+                                        : "Never"}
+                                </td>
+
+                                <td>
+
+                                    <button
+                                        className="delete-btn"
+                                        onClick={() =>
+                                            handleDelete(key.id)
+                                        }
+                                    >
+                                        Delete
+                                    </button>
+
+                                </td>
+
+                            </tr>
+
+                        ))}
+
+                    </tbody>
+
+                </table>
+
+            )}
 
         </Layout>
     );
 }
 
-export default Apikeys;
+export default ApiKeys;
