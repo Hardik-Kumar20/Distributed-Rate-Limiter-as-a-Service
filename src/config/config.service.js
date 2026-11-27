@@ -27,6 +27,11 @@ class ConfigService {
         );
         return policy 
     }
+
+
+    async invalidatePolicy(plan) {
+        await redisStore.del(`policy:${plan}`);
+    }
 }
 
 module.exports = new ConfigService();

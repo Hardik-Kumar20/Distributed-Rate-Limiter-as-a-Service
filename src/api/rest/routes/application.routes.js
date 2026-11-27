@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const path = require("path");
 const applicationController = require('../../controllers/application.controller');
+const configService = require("../../../config/config.service");
 const authMiddleware = require("../../../auth/auth.middleware");
 const applicationRateLimitRepo = require("../../repositories/application-rate-limit.repository");
 const algorithms = require("../../../../src/algorithms");
@@ -110,6 +111,20 @@ router.post("/:id/rate-limit-config", authMiddleware, async (req, res) => {
     if (!application) {
         return res.status(404).json({
             error: "Application not found or access denied"
+        });
+    }
+
+    const policy = await configService.getPolicy(application.plan);
+
+    if (!policy) {
+        return res.status(500).json({
+            error: "Subscription policy not found"
+        });
+    }
+
+    if (config.capacity > policy.max_capacity) {
+        return res.status(400).json({
+            error: `Capacity exceeds your plan limit of ${policy.max_capacity}`
         });
     }
 
