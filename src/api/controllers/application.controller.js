@@ -1,4 +1,5 @@
-const applicationRepo = require("../repositories/application.repository");
+const applicationRepo = require("../repositories/application.repository"); //to count the user's existing applications.
+const configService = require("../../config/config.service"); // to retrieve the user's plan limits.
 
 module.exports = {
     async createApplication(applicationData){

@@ -1,21 +1,36 @@
--- remove expired requests
+
+--[[
+KEYS[1] = rate limit key
+
+ARGV[1] = current timestamp (ms)
+ARGV[2] = window size (ms)
+ARGV[3] = limit
+]]
+
+local key = KEYS[1]
+local now = tonumber(ARGV[1])
+local window = tonumber(ARGV[2])
+local limit = tonumber(ARGV[3])
+
+-- Remove expired requests
 redis.call("ZREMRANGEBYSCORE", key, 0, now - window)
 
--- current request count
+-- Current request count
 local count = redis.call("ZCARD", key)
 
 if count < limit then
 
-    -- unique request id
-    local request_id = now .. "-" .. math.random()
+    local sequence_key = key .. ":sequence"
+    local sequence = redis.call("INCR", sequence_key)
 
-    -- add request
+    redis.call("PEXPIRE", sequence_key, window)
+
+    local request_id = now .. "-" .. sequence
+
     redis.call("ZADD", key, now, request_id)
 
-    -- auto cleanup
     redis.call("PEXPIRE", key, window)
 
-    -- get oldest request
     local oldest = redis.call("ZRANGE", key, 0, 0, "WITHSCORES")
 
     local reset_time = now + window

@@ -1,9 +1,10 @@
+
 --[[
 KEYS[1] = rate limit key
 
 ARGV[1] = bucket capacity
 ARGV[2] = leak rate (requests per second)
-ARGV[3] = current timestamp in ms 
+ARGV[3] = current timestamp (ms)
 ]]
 
 local key = KEYS[1]
@@ -12,56 +13,52 @@ local capacity = tonumber(ARGV[1])
 local leak_rate = tonumber(ARGV[2])
 local now = tonumber(ARGV[3])
 
---Redis hash fields 
 local water_key = key .. ":water"
 local last_leak_key = key .. ":last_leak"
 
---Get current bucket state
 local current_water = tonumber(redis.call("GET", water_key)) or 0
 local last_leak_time = tonumber(redis.call("GET", last_leak_key)) or now
 
---Calculate elapsed time 
-local elapsed = now - last_leak_time
+-- Calculate elapsed time
+local elapsed = math.max(0, now - last_leak_time)
 
---Calculate leaked requests
+-- Remove leaked water
 local leaked = (elapsed / 1000) * leak_rate
-
---Remove leaked water 
 current_water = math.max(0, current_water - leaked)
 
---update leak timestamp 
 last_leak_time = now
 
---Reject if bucket is full
-if current_water >= capacity then 
+-- Reject if adding this request would exceed capacity
+if current_water + 1 > capacity then
+    local wait_ms = math.ceil(
+        (current_water - (capacity - 1)) * 1000 / leak_rate
+    )
+
     return {
         0,
         0,
-        current_water,
-        last_leak_time 
+        now + wait_ms
     }
 end
 
--- Add current request to bucket 
-curent_water =  current_water + 1
+-- Add current request
+current_water = current_water + 1
 
 -- Save updated state
 redis.call("SET", water_key, current_water)
 redis.call("SET", last_leak_key, last_leak_time)
 
--- Auto cleanup
-local ttl = math.ceil((capacity  / leak__rate) * 2)
+-- Auto cleanup (seconds)
+local ttl = math.max(1, math.ceil((capacity / leak_rate) * 2))
 
-redis.call("Expire", water_key, ttl)
-redis.call("Expire", last_leak_key, ttl)
+redis.call("EXPIRE", water_key, ttl)
+redis.call("EXPIRE", last_leak_key, ttl)
 
---Remaining capacity
-local remaining = math.floor(capacity - current_water)
+local remaining = math.max(0, math.floor(capacity - current_water))
+local reset_time = now + math.ceil(1000 / leak_rate)
 
---Allow request 
 return {
     1,
     remaining,
-    current_water,
-    last_leak_time
+    reset_time
 }

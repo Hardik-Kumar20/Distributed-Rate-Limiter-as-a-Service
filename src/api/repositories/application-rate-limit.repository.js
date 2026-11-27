@@ -6,7 +6,7 @@ class ApplicationRateLimitRepo{
     async createOrUpdate(rateLimit){
         const query = `
             INSERT INTO application_rate_limit (application_id, algorithm, script_name, config)
-            VALUES ($1, $2, $3, $4, )
+            VALUES ($1, $2, $3, $4)
             ON CONFLICT (application_id) 
             DO UPDATE SET
                 algorithm = EXCLUDED.algorithm,

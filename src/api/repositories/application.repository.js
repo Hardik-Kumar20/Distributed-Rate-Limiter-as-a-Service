@@ -63,6 +63,18 @@ class ApplicationRepo{
         const result = await pool.query(query, [id, owner_id]);
         return result.rows[0];
     }
+
+
+    async countByOwner(owner_id){
+        const query = `
+            SELECT COUNT(*)::INTEGER AS count
+            FROM applications
+            WHERE owner_id = $1;
+        `
+
+        const result = await pool.query(query, [owner_id]);
+        return result.rows[0].count;
+    }
 }
 
 module.exports = new ApplicationRepo();

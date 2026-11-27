@@ -24,8 +24,8 @@ module.exports = {
         }
 
         const decision = await rateLimiterEngine.checkLimit({
-            key: application.id,
-            plan: application.plan
+            applicationId: application.id,
+            key: application.id
         });
 
         metricsService.record({
