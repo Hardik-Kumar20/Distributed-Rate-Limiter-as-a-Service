@@ -3,15 +3,14 @@ class ApplicationRepo{
     async create(application){
         const query = 
             `INSERT INTO applications 
-             (name, owner_id, plan) 
-             VALUES($1, $2, $3)
+             (name, owner_id) 
+             VALUES($1, $2)
                 RETURNING *;
             `
 
             const values = [
                 application.name,
                 application.owner_id,
-                application.plan
             ]
 
             const result = await pool.query(query, values);

@@ -35,6 +35,17 @@ class userRepo {
         const result = await pool.query(query, [id]);
         return result.rows[0];
     }
+
+
+    async findPlanById(id) {
+        const query = `
+            SELECT plan FROM users
+            WHERE id = $1;
+        `;
+
+        const result = await pool.query(query, [id]);
+        return result.rows[0];
+    }
 }
 
 

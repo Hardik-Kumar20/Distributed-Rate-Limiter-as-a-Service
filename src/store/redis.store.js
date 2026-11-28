@@ -103,8 +103,18 @@ class RedisStore extends StoreInterface{
         return this.client.get(key);
     }
     
-    async set(key, value) {
+    async set(key, value, ttlSeconds = null) {
+        if(ttlSeconds){
+            return this.client.set(key, value, {
+                EX: ttlSeconds
+            });
+        }
         return this.client.set(key, value);
+    }
+
+
+    async del(key) {
+        return this.client.del(key);
     }
 }
 
