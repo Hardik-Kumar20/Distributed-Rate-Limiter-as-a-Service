@@ -38,7 +38,7 @@ const configCache = require("../../../config/config.cache");
 
 router.post("/", authMiddleware, async (req, res) => {
     try{
-        const name = req.body;
+        const {name} = req.body;
         const owner_id = req.user.id;
         const result = await applicationController.createApplication({name, owner_id});
         res.json(result);

@@ -19,6 +19,8 @@ module.exports = {
             throw new Error("Policy not found for the given Subscription plan.");
         }
 
+        const currentCount = await applicationRepo.countByOwner(owner_id);
+
         if (currentCount >= policy.max_applications) {
             const error = new Error(
                 `Your ${plan} plan allows a maximum of ${policy.max_applications} applications.`

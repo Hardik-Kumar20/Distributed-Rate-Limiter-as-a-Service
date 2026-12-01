@@ -85,6 +85,22 @@ class ApiKeyRepo{
         const result = await pool.query(query, [id, ownerId]);
         return result.rows[0];
     }
+
+
+
+
+//the subscription's API key limit before creating another key.
+
+    async countByApplication(application_id) {
+        const query = `
+            SELECT COUNT(*)::INTEGER AS count
+            FROM api_keys
+            WHERE application_id = $1;
+        `;
+    
+        const result = await pool.query(query, [application_id]);
+        return result.rows[0].count;
+    }
 }
 
 module.exports = new ApiKeyRepo();

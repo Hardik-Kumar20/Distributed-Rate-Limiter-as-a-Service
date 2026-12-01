@@ -1,4 +1,6 @@
 const crypto = require('crypto');
+const userRepo = require("../repositories/user.repository.js");
+const configService = require("../../config/config.service.js");
 const apiKeyRepository = require("../repositories/api_keys.repositories");
 const applicationRepository = require("../repositories/application.repository.js");
 
@@ -22,6 +24,40 @@ module.exports = {
                     error: "Application not found"
                 })
             }
+
+            // Number of Api key subscription validation 
+            const user = await userRepo.findPlanById(req.user.id);
+
+            if(!user){
+                return res.status(404).json({
+                    error: "User not found"
+                })
+            }
+
+            const policy = await configService.getPolicy(user.plan);
+
+            if(!policy){
+                return res.status(404).json({
+                    error: "Policy not found for the given Subscription plan."
+                })
+            }
+
+            const currentCount = await apiKeyRepository.countByApplication(applicationId);
+
+            console.log("Application ID:", applicationId);
+            console.log("User ID:", req.user.id);
+            console.log("User plan:", user.plan);
+            console.log("Policy limit:", policy.max_api_keys_per_application);
+            console.log("Current API key count:", currentCount);
+            console.log("Count type:", typeof currentCount);
+
+            if(currentCount >= policy.max_api_keys_per_application){
+                return res.status(403).json({
+                    error: `Your ${user.plan} plan allows a maximum of ${policy.max_api_keys_per_application} API keys per application.`
+                })
+            }
+
+
             const apiKey = "sk_live_" + crypto.randomBytes(32).toString('hex');
             const hash = crypto.createHash('sha256').update(apiKey).digest('hex');
 
