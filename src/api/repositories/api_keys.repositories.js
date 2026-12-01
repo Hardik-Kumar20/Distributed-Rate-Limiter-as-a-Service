@@ -61,6 +61,30 @@ class ApiKeyRepo{
 
         await pool.query(query, [id]);
     }
+
+
+
+
+
+
+    async deleteByIdAndOwner(id, ownerId) {
+        const query = `
+            DELETE FROM api_keys AS ak
+            USING applications AS a
+            WHERE ak.id = $1
+              AND ak.application_id = a.id
+              AND a.owner_id = $2
+            RETURNING
+                ak.id,
+                ak.name,
+                ak.is_active,
+                ak.created_at,
+                ak.last_used_at;
+        `;
+    
+        const result = await pool.query(query, [id, ownerId]);
+        return result.rows[0];
+    }
 }
 
 module.exports = new ApiKeyRepo();

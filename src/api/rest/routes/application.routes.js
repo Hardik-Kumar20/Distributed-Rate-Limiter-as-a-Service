@@ -14,6 +14,8 @@ const { tokenBucketSchema,
         slidingCounterSchema,
         fixedWindowSchema } = require("../../../config/config.schema");
 
+const configCache = require("../../../config/config.cache");
+
 
 
         function calculateRequestsPerSecond(algorithm, config) {
@@ -190,6 +192,9 @@ router.post("/:id/rate-limit-config", authMiddleware, async (req, res) => {
         config
 
 });
+
+    // Invalidate cached configuration after successful database update
+    await configCache.invalidateApplicationConfig(id);
 
         return res.status(200).json({
             message: "Rate limit configuration saved successfully",

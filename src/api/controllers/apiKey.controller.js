@@ -13,7 +13,10 @@ module.exports = {
                     error: "applicationId and name are required"
                 })
             }
-            const application = await applicationRepository.findById(applicationId);
+            const application = await applicationRepository.findByIdAndOwner(
+                applicationId,
+                req.user.id
+            );
             if(!application){
                 return res.status(404).json({
                     error: "Application not found"
@@ -46,6 +49,17 @@ module.exports = {
         try{
             const {applicationId} = req.params;
 
+            const application = await applicationRepository.findByIdAndOwner(
+                applicationId,
+                req.user.id
+            );
+            
+            if (!application) {
+                return res.status(404).json({
+                    error: "Application not found"
+                });
+            }
+
             const apiKeys = await apiKeyRepository.findByApplication(applicationId);
             if(!apiKeys || apiKeys.length === 0){
                 return res.json({
@@ -65,7 +79,10 @@ module.exports = {
         try{
             const {keyId} = req.params;
 
-            const deletedKey = await apiKeyRepository.delete(keyId);
+            const deletedKey = await apiKeyRepository.deleteByIdAndOwner(
+                keyId,
+                req.user.id
+            );
             if(!deletedKey){
                 return res.status(404).json({
                     error: "API key not found"

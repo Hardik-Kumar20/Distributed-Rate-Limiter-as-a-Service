@@ -1,8 +1,6 @@
 
 const redisStore = require("../store/redis.store");
-const applicationRateLimitRepo = require(
-    "../api/repositories/application-rate-limit.repository"
-);
+const configCache = require("../config/config.cache");
 const algorithms = require("../algorithms");
 
 class RateLimiterEngine {
@@ -98,7 +96,7 @@ class RateLimiterEngine {
 
         // 1. Fetch application-specific configuration
         const rateLimitConfig =
-            await applicationRateLimitRepo.findByApplicationId(applicationId);
+            await configCache.getApplicationConfig(applicationId);
 
         if (!rateLimitConfig) {
             throw new Error(
@@ -121,7 +119,7 @@ class RateLimiterEngine {
         const args = this.buildArguments(algorithm, config, now);
 
         // 5. Namespace Redis state by application and identity
-        const redisKey = `rl:${applicationId}:${key}`;
+        const redisKey = `rl:${applicationId}:${algorithm}:${key}`;
 
         // 6. Execute the selected Lua script
         return redisStore.executeScript(
